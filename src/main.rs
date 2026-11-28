@@ -28,6 +28,9 @@ enum Commands {
         /// Emit the plan as JSON.
         #[arg(long)]
         json: bool,
+        /// Additionally hold these package names (repeatable).
+        #[arg(long = "held")]
+        held: Vec<String>,
     },
     /// Dry-run explanation: show which candidates each root could pick.
     Explain { root: String },
@@ -56,7 +59,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cli = Cli::parse();
     let universe = load_repo(&cli.repo)?;
     match cli.command {
-        Commands::Solve { roots, json } => {
+        Commands::Solve { roots, json, held } => {
+            let mut universe = universe;
+            for h in held {
+                if !universe.held.contains(&h) {
+                    universe.held.push(h);
+                }
+            }
             if roots.is_empty() {
                 eprintln!("error: no roots given");
                 std::process::exit(2);
