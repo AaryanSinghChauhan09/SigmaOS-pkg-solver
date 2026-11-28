@@ -128,6 +128,11 @@ pub struct Universe {
     /// or any record; only name/version/depends/provides/conflicts are
     /// read).
     pub installed: Vec<Package>,
+    /// apt-mark-style held package names: installed packages the
+    /// solver must not upgrade (only the installed version may be
+    /// selected; a requirement needing a different version is
+    /// unsatisfiable).
+    pub held: Vec<String>,
 }
 
 impl Universe {
@@ -136,6 +141,7 @@ impl Universe {
         Self {
             candidates,
             installed,
+            held: Vec::new(),
         }
     }
 }
@@ -155,6 +161,8 @@ pub struct Solver {
     installed_pkgs: BTreeMap<String, Package>,
     /// requirement/provide name -> installed real name satisfying it.
     installed_provides: BTreeMap<String, String>,
+    /// Held package names (apt-mark hold analogue).
+    held: std::collections::BTreeSet<String>,
     budget: u64,
 }
 
@@ -214,6 +222,7 @@ impl Solver {
                     .then_with(|| pb.name.cmp(&pa.name))
             });
         }
+        let held: std::collections::BTreeSet<String> = universe.held.iter().cloned().collect();
         Self {
             universe,
             by_name,
@@ -221,6 +230,7 @@ impl Solver {
             installed_versions,
             installed_pkgs,
             installed_provides,
+            held,
             budget,
         }
     }
@@ -321,9 +331,23 @@ impl Solver {
             .filter(|(idx, v)| {
                 req.constraints.iter().all(|(c, _)| c.matches(v))
                     && self.conflict_free(*idx, selected)
+                    && self.not_held_upgrade(*idx)
             })
             .map(|(idx, _)| idx)
             .collect()
+    }
+
+    /// Held packages may only select their installed version — any
+    /// other candidate is filtered out of `viable`.
+    fn not_held_upgrade(&self, idx: usize) -> bool {
+        let cand = &self.universe.candidates[idx];
+        if !self.held.contains(&cand.name) {
+            return true;
+        }
+        match self.installed_versions.get(&cand.name) {
+            Some(iv) => *iv == cand.version,
+            None => true, // held but not installed: behave normally
+        }
     }
 
     /// Would selecting candidate `idx` conflict with anything already
@@ -933,5 +957,33 @@ mod tests {
             e,
             SolveError::InstalledConflict { .. } | SolveError::Unsatisfiable { .. }
         ));
+    }
+
+    #[test]
+    fn held_package_cannot_upgrade() {
+        // installed a-1.0, candidate a-2.0 exists; dep needs a>=2.0
+        // but a is held -> unsatisfiable.
+        let mut u = Universe::new(
+            vec![
+                pkg("a", "1.0", &[], &[], &[]),
+                pkg("a", "2.0", &[], &[], &[]),
+                pkg("b", "1.0", &["a>=2.0"], &[], &[]),
+            ],
+            vec![pkg("a", "1.0", &[], &[], &[])],
+        );
+        u.held = vec!["a".into()];
+        let sol = Solver::new(u).solve(&["b".into()]);
+        assert!(sol.is_err());
+        // without hold it resolves via upgrade
+        let u2 = Universe::new(
+            vec![
+                pkg("a", "1.0", &[], &[], &[]),
+                pkg("a", "2.0", &[], &[], &[]),
+                pkg("b", "1.0", &["a>=2.0"], &[], &[]),
+            ],
+            vec![pkg("a", "1.0", &[], &[], &[])],
+        );
+        let sol2 = Solver::new(u2).solve(&["b".into()]).unwrap();
+        assert_eq!(sol2.upgrade.len(), 1);
     }
 }

@@ -39,12 +39,16 @@ struct RepoFile {
     candidates: Vec<Package>,
     #[serde(default)]
     installed: Vec<Package>,
+    #[serde(default)]
+    held: Vec<String>,
 }
 
 fn load_repo(path: &PathBuf) -> Result<Universe, Box<dyn std::error::Error>> {
     let text = std::fs::read_to_string(path)?;
     let repo: RepoFile = serde_json::from_str(&text)?;
-    Ok(Universe::new(repo.candidates, repo.installed))
+    let mut u = Universe::new(repo.candidates, repo.installed);
+    u.held = repo.held;
+    Ok(u)
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
