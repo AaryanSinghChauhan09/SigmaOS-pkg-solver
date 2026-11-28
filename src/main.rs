@@ -108,9 +108,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         Commands::Explain { root } => {
+            let held = universe.held.clone();
             let solver = Solver::new(universe);
             let (name, con) = sigmaos_pkg_core::parse_dep(&root);
             println!("root: {} (constraint: {:?})", name, con);
+            if held.contains(&name) {
+                println!("note: {} is held — upgrades are blocked", name);
+            }
             // Re-run solve to surface the error or plan.
             match solver.solve(&[root]) {
                 Ok(sol) => println!("plan: {} selected", sol.selected()),
