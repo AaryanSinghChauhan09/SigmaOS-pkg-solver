@@ -70,6 +70,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 eprintln!("error: no roots given");
                 std::process::exit(2);
             }
+            let held_names = universe.held.clone();
             let solver = Solver::new(universe);
             match solver.solve(&roots) {
                 Ok(sol) => {
@@ -80,6 +81,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 "install": sol.install.iter().map(|e| format!("{}={}", e.name, e.version)).collect::<Vec<_>>(),
                                 "upgrade": sol.upgrade.iter().map(|(n,o,nw)| format!("{}:{}->{}", n, o, nw)).collect::<Vec<_>>(),
                                 "keep": sol.keep.iter().map(|e| format!("{}={}", e.name, e.version)).collect::<Vec<_>>(),
+                                "held": held_names,
                             })
                         );
                     } else {
