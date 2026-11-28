@@ -115,6 +115,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if held.contains(&name) {
                 println!("note: {} is held — upgrades are blocked", name);
             }
+            for (n, v) in solver.candidates_for(&name) {
+                println!("candidate: {} {}", n, v);
+            }
             // Re-run solve to surface the error or plan.
             match solver.solve(&[root]) {
                 Ok(sol) => println!("plan: {} selected", sol.selected()),

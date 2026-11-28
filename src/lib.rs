@@ -287,6 +287,19 @@ impl Solver {
         out
     }
 
+    /// Public candidate listing for `explain`/UI: all candidate
+    /// records that can satisfy `name` (named or via provides),
+    /// newest-version-first, as `(real_name, version)` pairs.
+    pub fn candidates_for(&self, name: &str) -> Vec<(String, String)> {
+        self.providers(name)
+            .into_iter()
+            .map(|(i, _)| {
+                let c = &self.universe.candidates[i];
+                (c.name.clone(), c.version.clone())
+            })
+            .collect()
+    }
+
     /// Does an installed package satisfy requirement `name` under all
     /// accumulated constraints? Returns the installed real name.
     fn installed_satisfies(&self, name: &str, req: &Req) -> Option<String> {
