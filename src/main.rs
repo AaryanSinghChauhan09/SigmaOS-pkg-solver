@@ -92,7 +92,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             println!("upgrade {} {} -> {}", n, o, nw);
                         }
                         for e in &sol.keep {
-                            println!("keep    {} {}", e.name, e.version);
+                            if held_names.contains(&e.name) {
+                                println!("keep    {} {} (held)", e.name, e.version);
+                            } else {
+                                println!("keep    {} {}", e.name, e.version);
+                            }
                         }
                         println!("-- {} package(s) selected", sol.selected());
                     }
