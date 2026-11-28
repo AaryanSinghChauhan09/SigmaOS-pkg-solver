@@ -1,0 +1,103 @@
+//! CLI for sigmaos-pkg-solver.
+//!
+//! Reads a repository description (JSON: `{ "candidates": [...],
+//! "installed": [...] }` of pkg-core `Package` records) and prints an
+//! install/upgrade/keep plan for the requested roots.
+
+use clap::{Parser, Subcommand};
+use sigmaos_pkg_core::Package;
+use sigmaos_pkg_solver::{Solver, Universe};
+use std::path::PathBuf;
+
+#[derive(Parser)]
+#[command(name = "sigmaos-pkg-solver", about = "SigmaOS dependency solver")]
+struct Cli {
+    /// Repository JSON file (pkg-core Package records).
+    #[arg(long, global = true)]
+    repo: PathBuf,
+    #[command(subcommand)]
+    command: Commands,
+}
+
+#[derive(Subcommand)]
+enum Commands {
+    /// Compute an install plan for the given roots.
+    Solve {
+        /// Packages to install (names, optionally `name>=1.2`).
+        roots: Vec<String>,
+        /// Emit the plan as JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Dry-run explanation: show which candidates each root could pick.
+    Explain { root: String },
+}
+
+#[derive(serde::Deserialize)]
+struct RepoFile {
+    #[serde(default)]
+    candidates: Vec<Package>,
+    #[serde(default)]
+    installed: Vec<Package>,
+}
+
+fn load_repo(path: &PathBuf) -> Result<Universe, Box<dyn std::error::Error>> {
+    let text = std::fs::read_to_string(path)?;
+    let repo: RepoFile = serde_json::from_str(&text)?;
+    Ok(Universe::new(repo.candidates, repo.installed))
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    env_logger::init();
+    let cli = Cli::parse();
+    let universe = load_repo(&cli.repo)?;
+    match cli.command {
+        Commands::Solve { roots, json } => {
+            if roots.is_empty() {
+                eprintln!("error: no roots given");
+                std::process::exit(2);
+            }
+            let solver = Solver::new(universe);
+            match solver.solve(&roots) {
+                Ok(sol) => {
+                    if json {
+                        println!(
+                            "{}",
+                            serde_json::json!({
+                                "install": sol.install.iter().map(|e| format!("{}={}", e.name, e.version)).collect::<Vec<_>>(),
+                                "upgrade": sol.upgrade.iter().map(|(n,o,nw)| format!("{}:{}->{}", n, o, nw)).collect::<Vec<_>>(),
+                                "keep": sol.keep.iter().map(|e| format!("{}={}", e.name, e.version)).collect::<Vec<_>>(),
+                            })
+                        );
+                    } else {
+                        for e in &sol.install {
+                            println!("install {} {}", e.name, e.version);
+                        }
+                        for (n, o, nw) in &sol.upgrade {
+                            println!("upgrade {} {} -> {}", n, o, nw);
+                        }
+                        for e in &sol.keep {
+                            println!("keep    {} {}", e.name, e.version);
+                        }
+                        println!("-- {} package(s) selected", sol.selected());
+                    }
+                }
+                Err(e) => {
+                    eprintln!("solver: {}", e);
+                    std::process::exit(1);
+                }
+            }
+        }
+        Commands::Explain { root } => {
+            let solver = Solver::new(universe);
+            let (name, con) = sigmaos_pkg_core::parse_dep(&root);
+            println!("root: {} (constraint: {:?})", name, con);
+            // Re-run solve to surface the error or plan.
+            match solver.solve(&[root]) {
+                Ok(sol) => println!("plan: {} selected", sol.selected()),
+                Err(e) => println!("result: {}", e),
+            }
+        }
+    }
+    Ok(())
+}
