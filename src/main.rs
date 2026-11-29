@@ -13,7 +13,7 @@ use std::path::PathBuf;
 #[command(name = "sigmaos-pkg-solver", about = "SigmaOS dependency solver")]
 struct Cli {
     /// Repository JSON file (pkg-core Package records).
-    #[arg(long, global = true)]
+    #[arg(long, global = true, default_value = "/var/lib/sigmaos/pkg/repo.json")]
     repo: PathBuf,
     #[command(subcommand)]
     command: Commands,
