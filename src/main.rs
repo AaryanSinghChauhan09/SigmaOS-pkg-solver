@@ -178,7 +178,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             // Also check candidates that might explain it
             for cand in &universe.candidates {
                 if cand.name == package {
-                    println!("{} is available in repository (version {})", cand.name, cand.version);
+                    println!(
+                        "{} is available in repository (version {})",
+                        cand.name, cand.version
+                    );
                     found = true;
                 }
             }
@@ -243,7 +246,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 std::process::exit(1);
             }
         }
-        Commands::Search { query, installed, repo } => {
+        Commands::Search {
+            query,
+            installed,
+            repo,
+        } => {
             let query_lower = query.to_lowercase();
             let mut found = false;
 
@@ -253,12 +260,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     if inst.name.to_lowercase().contains(&query_lower)
                         || inst.description.to_lowercase().contains(&query_lower)
                     {
-                        println!(
-                            "{} {} — {}",
-                            inst.name,
-                            inst.version,
-                            inst.description
-                        );
+                        println!("{} {} — {}", inst.name, inst.version, inst.description);
                         found = true;
                     }
                 }
@@ -270,12 +272,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     if cand.name.to_lowercase().contains(&query_lower)
                         || cand.description.to_lowercase().contains(&query_lower)
                     {
-                        println!(
-                            "{} {} — {}",
-                            cand.name,
-                            cand.version,
-                            cand.description
-                        );
+                        println!("{} {} — {}", cand.name, cand.version, cand.description);
                         found = true;
                     }
                 }
@@ -285,7 +282,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 println!("No packages found matching '{}'", query);
             }
         }
-        Commands::Add { stdin, file, installed } => {
+        Commands::Add {
+            stdin,
+            file,
+            installed,
+        } => {
             // Read package JSON from stdin or file
             let json_text = if stdin {
                 use std::io::Read;
