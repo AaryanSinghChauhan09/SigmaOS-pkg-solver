@@ -34,6 +34,12 @@ enum Commands {
     },
     /// Dry-run explanation: show which candidates each root could pick.
     Explain { root: String },
+    /// Explain why a package is installed (reverse dependency).
+    Why { package: String },
+    /// List all installed packages.
+    List,
+    /// Show package details.
+    Info { package: String },
 }
 
 #[derive(serde::Deserialize)]
@@ -122,6 +128,96 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             match solver.solve(&[root]) {
                 Ok(sol) => println!("plan: {} selected", sol.selected()),
                 Err(e) => println!("result: {}", e),
+            }
+        }
+        Commands::Why { package } => {
+            // Find which installed packages depend on or provide this package
+            let mut found = false;
+            for inst in &universe.installed {
+                if inst.name == package {
+                    println!("{} is installed (version {})", inst.name, inst.version);
+                    found = true;
+                }
+                // Check if this installed package depends on the target
+                for dep in &inst.depends {
+                    let (dep_name, _) = sigmaos_pkg_core::parse_dep(dep);
+                    if dep_name == package || inst.provides.contains(&package) {
+                        println!("  {} depends on {}", inst.name, package);
+                        found = true;
+                    }
+                }
+                // Check if this installed package provides the target
+                if inst.provides.contains(&package) {
+                    println!("  {} provides {}", inst.name, package);
+                    found = true;
+                }
+            }
+            // Also check candidates that might explain it
+            for cand in &universe.candidates {
+                if cand.name == package {
+                    println!("{} is available in repository (version {})", cand.name, cand.version);
+                    found = true;
+                }
+            }
+            if !found {
+                println!("{} is not installed or available", package);
+            }
+        }
+        Commands::List => {
+            for inst in &universe.installed {
+                println!("{} {}", inst.name, inst.version);
+            }
+            println!("-- {} package(s) installed", universe.installed.len());
+        }
+        Commands::Info { package } => {
+            let mut found = false;
+            // Check installed first
+            for inst in &universe.installed {
+                if inst.name == package {
+                    println!("Name: {}", inst.name);
+                    println!("Version: {}", inst.version);
+                    println!("Arch: {}", inst.arch);
+                    println!("Description: {}", inst.description);
+                    println!("Installed: yes");
+                    if !inst.depends.is_empty() {
+                        println!("Depends: {}", inst.depends.join(", "));
+                    }
+                    if !inst.provides.is_empty() {
+                        println!("Provides: {}", inst.provides.join(", "));
+                    }
+                    if !inst.conflicts.is_empty() {
+                        println!("Conflicts: {}", inst.conflicts.join(", "));
+                    }
+                    found = true;
+                    break;
+                }
+            }
+            // Check candidates if not found in installed
+            if !found {
+                for cand in &universe.candidates {
+                    if cand.name == package {
+                        println!("Name: {}", cand.name);
+                        println!("Version: {}", cand.version);
+                        println!("Arch: {}", cand.arch);
+                        println!("Description: {}", cand.description);
+                        println!("Installed: no");
+                        if !cand.depends.is_empty() {
+                            println!("Depends: {}", cand.depends.join(", "));
+                        }
+                        if !cand.provides.is_empty() {
+                            println!("Provides: {}", cand.provides.join(", "));
+                        }
+                        if !cand.conflicts.is_empty() {
+                            println!("Conflicts: {}", cand.conflicts.join(", "));
+                        }
+                        found = true;
+                        break;
+                    }
+                }
+            }
+            if !found {
+                println!("Package '{}' not found", package);
+                std::process::exit(1);
             }
         }
     }
