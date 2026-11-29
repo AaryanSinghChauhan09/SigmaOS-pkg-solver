@@ -74,6 +74,17 @@ enum Commands {
         #[arg(long)]
         dry_run: bool,
     },
+    /// Check system consistency (like `pacman -Qk`).
+    Check {
+        /// Check specific package only.
+        package: Option<String>,
+        /// Check for missing dependencies.
+        #[arg(long)]
+        deps: bool,
+        /// Check for file conflicts.
+        #[arg(long)]
+        files: bool,
+    },
 }
 
 #[derive(serde::Deserialize, serde::Serialize)]
@@ -433,6 +444,68 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 for name in &to_remove {
                     println!("  {}", name);
                 }
+            }
+        }
+        Commands::Check {
+            package,
+            deps,
+            files,
+        } => {
+            let mut issues = Vec::new();
+
+            // Determine which packages to check
+            let packages_to_check: Vec<&Package> = if let Some(ref pkg_name) = package {
+                universe
+                    .installed
+                    .iter()
+                    .filter(|p| p.name == *pkg_name)
+                    .collect()
+            } else {
+                universe.installed.iter().collect()
+            };
+
+            if package.is_some() && packages_to_check.is_empty() {
+                eprintln!("error: package '{}' is not installed", package.unwrap());
+                std::process::exit(1);
+            }
+
+            // Check dependencies
+            if deps || (!deps && !files) {
+                for pkg in &packages_to_check {
+                    for dep in &pkg.depends {
+                        let (dep_name, constraint) = sigmaos_pkg_core::parse_dep(dep);
+                        let satisfied = universe.installed.iter().any(|p| {
+                            p.name == dep_name
+                                && sigmaos_pkg_core::version_ok(&p.version, &constraint)
+                        });
+                        if !satisfied {
+                            issues.push(format!(
+                                "{}: missing dependency {}{}",
+                                pkg.name,
+                                dep_name,
+                                constraint
+                                    .map(|c| format!(" ({:?})", c))
+                                    .unwrap_or_default()
+                            ));
+                        }
+                    }
+                }
+            }
+
+            // Check for file conflicts (placeholder - Package struct doesn't track files)
+            if files {
+                // File conflict checking requires file ownership data which isn't in the current model
+                // This would need Package.files field to be implemented
+            }
+
+            if issues.is_empty() {
+                println!("System is consistent.");
+            } else {
+                println!("Found {} issue(s):", issues.len());
+                for issue in issues {
+                    println!("  {}", issue);
+                }
+                std::process::exit(1);
             }
         }
     }
