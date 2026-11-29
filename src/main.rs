@@ -63,6 +63,17 @@ enum Commands {
         #[arg(long)]
         installed: bool,
     },
+    /// Remove a package from the repository (like `pacman -R`).
+    Remove {
+        /// Package name to remove.
+        package: String,
+        /// Also remove dependencies that are no longer needed (like `pacman -Rs`).
+        #[arg(long, short)]
+        recursive: bool,
+        /// Only show what would be removed without actually removing.
+        #[arg(long)]
+        dry_run: bool,
+    },
 }
 
 #[derive(serde::Deserialize, serde::Serialize)]
@@ -326,6 +337,90 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             std::fs::write(&cli.repo, new_repo)?;
 
             println!("Added package to {}", target);
+        }
+        Commands::Remove {
+            package,
+            recursive,
+            dry_run,
+        } => {
+            // Load existing repo file
+            let repo_text = std::fs::read_to_string(&cli.repo)?;
+            let mut repo_file: RepoFile = serde_json::from_str(&repo_text)?;
+
+            // Find the package in installed list
+            let pkg_pos = repo_file.installed.iter().position(|p| p.name == package);
+
+            if pkg_pos.is_none() {
+                eprintln!("error: package '{}' is not installed", package);
+                std::process::exit(1);
+            }
+
+            // Check for reverse dependencies before removing
+            let mut to_remove = vec![package.clone()];
+            if recursive {
+                // Find packages that depend on this one
+                let mut changed = true;
+                while changed {
+                    changed = false;
+                    for inst in &repo_file.installed {
+                        if to_remove.contains(&inst.name) {
+                            continue;
+                        }
+                        for dep in &inst.depends {
+                            let (dep_name, _) = sigmaos_pkg_core::parse_dep(dep);
+                            if to_remove.contains(&dep_name) {
+                                to_remove.push(inst.name.clone());
+                                changed = true;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Check if any installed package depends on the ones we're removing
+            let mut blockers = Vec::new();
+            for inst in &repo_file.installed {
+                if to_remove.contains(&inst.name) {
+                    continue;
+                }
+                for dep in &inst.depends {
+                    let (dep_name, _) = sigmaos_pkg_core::parse_dep(dep);
+                    if to_remove.contains(&dep_name) {
+                        blockers.push(format!("{} requires {}", inst.name, dep_name));
+                    }
+                }
+            }
+
+            if !blockers.is_empty() && !recursive {
+                eprintln!(
+                    "error: cannot remove {} - the following packages depend on it:",
+                    package
+                );
+                for b in blockers {
+                    eprintln!("  {}", b);
+                }
+                eprintln!("Use --recursive to remove dependencies too.");
+                std::process::exit(1);
+            }
+
+            if dry_run {
+                println!("Would remove {} package(s):", to_remove.len());
+                for name in &to_remove {
+                    println!("  {}", name);
+                }
+            } else {
+                // Remove packages from installed list
+                repo_file.installed.retain(|p| !to_remove.contains(&p.name));
+
+                // Write back to repo file
+                let new_repo = serde_json::to_string_pretty(&repo_file)?;
+                std::fs::write(&cli.repo, new_repo)?;
+
+                println!("Removed {} package(s):", to_remove.len());
+                for name in &to_remove {
+                    println!("  {}", name);
+                }
+            }
         }
     }
     Ok(())
