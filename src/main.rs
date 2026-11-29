@@ -358,18 +358,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             // Check for reverse dependencies before removing
             let mut to_remove = vec![package.clone()];
             if recursive {
-                // Find packages that depend on this one
+                // Find dependencies of the target package that are no longer needed
+                // (like `pacman -Rs`: remove package + orphaned dependencies)
                 let mut changed = true;
                 while changed {
                     changed = false;
+                    // For each package in to_remove, find its dependencies
                     for inst in &repo_file.installed {
-                        if to_remove.contains(&inst.name) {
+                        if !to_remove.contains(&inst.name) {
                             continue;
                         }
                         for dep in &inst.depends {
                             let (dep_name, _) = sigmaos_pkg_core::parse_dep(dep);
-                            if to_remove.contains(&dep_name) {
-                                to_remove.push(inst.name.clone());
+                            // Check if this dependency is needed by any package NOT in to_remove
+                            let needed_by_other = repo_file.installed.iter().any(|other| {
+                                !to_remove.contains(&other.name)
+                                    && other.depends.iter().any(|d| {
+                                        let (d_name, _) = sigmaos_pkg_core::parse_dep(d);
+                                        d_name == dep_name
+                                    })
+                            });
+                            // Check if dependency is installed
+                            let dep_installed =
+                                repo_file.installed.iter().any(|p| p.name == dep_name);
+                            if dep_installed && !needed_by_other && !to_remove.contains(&dep_name) {
+                                to_remove.push(dep_name);
                                 changed = true;
                             }
                         }
