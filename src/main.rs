@@ -51,9 +51,21 @@ enum Commands {
         #[arg(long)]
         repo: bool,
     },
+    /// Add a package to the repository (reads JSON from stdin or file).
+    Add {
+        /// Read package JSON from stdin instead of file.
+        #[arg(long)]
+        stdin: bool,
+        /// Package JSON file path.
+        #[arg(long)]
+        file: Option<PathBuf>,
+        /// Mark package as installed (add to installed list).
+        #[arg(long)]
+        installed: bool,
+    },
 }
 
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, serde::Serialize)]
 struct RepoFile {
     #[serde(default)]
     candidates: Vec<Package>,
@@ -272,6 +284,47 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if !found {
                 println!("No packages found matching '{}'", query);
             }
+        }
+        Commands::Add { stdin, file, installed } => {
+            // Read package JSON from stdin or file
+            let json_text = if stdin {
+                use std::io::Read;
+                let mut buf = String::new();
+                std::io::stdin().read_to_string(&mut buf)?;
+                buf
+            } else if let Some(path) = file {
+                std::fs::read_to_string(path)?
+            } else {
+                eprintln!("error: must specify --stdin or --file");
+                std::process::exit(2);
+            };
+
+            // Parse package JSON
+            let pkg: Package = serde_json::from_str(&json_text)?;
+
+            // Load existing repo file
+            let repo_text = std::fs::read_to_string(&cli.repo)?;
+            let mut repo_file: RepoFile = serde_json::from_str(&repo_text)?;
+
+            // Add package to appropriate list
+            let target = if installed { "installed" } else { "candidates" };
+            if installed {
+                // Check if already installed
+                if !repo_file.installed.iter().any(|p| p.name == pkg.name) {
+                    repo_file.installed.push(pkg);
+                }
+            } else {
+                // Check if already in candidates
+                if !repo_file.candidates.iter().any(|p| p.name == pkg.name) {
+                    repo_file.candidates.push(pkg);
+                }
+            }
+
+            // Write back to repo file
+            let new_repo = serde_json::to_string_pretty(&repo_file)?;
+            std::fs::write(&cli.repo, new_repo)?;
+
+            println!("Added package to {}", target);
         }
     }
     Ok(())
