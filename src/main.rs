@@ -40,6 +40,17 @@ enum Commands {
     List,
     /// Show package details.
     Info { package: String },
+    /// Search packages by name or description (like `pacman -Ss` / `apt-cache search`).
+    Search {
+        /// Search query (matches name or description).
+        query: String,
+        /// Only search installed packages.
+        #[arg(long)]
+        installed: bool,
+        /// Only search repository candidates.
+        #[arg(long)]
+        repo: bool,
+    },
 }
 
 #[derive(serde::Deserialize)]
@@ -218,6 +229,48 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if !found {
                 println!("Package '{}' not found", package);
                 std::process::exit(1);
+            }
+        }
+        Commands::Search { query, installed, repo } => {
+            let query_lower = query.to_lowercase();
+            let mut found = false;
+
+            // Search installed packages
+            if !repo && (installed || (!installed && !repo)) {
+                for inst in &universe.installed {
+                    if inst.name.to_lowercase().contains(&query_lower)
+                        || inst.description.to_lowercase().contains(&query_lower)
+                    {
+                        println!(
+                            "{} {} — {}",
+                            inst.name,
+                            inst.version,
+                            inst.description
+                        );
+                        found = true;
+                    }
+                }
+            }
+
+            // Search repository candidates
+            if !installed && (repo || (!installed && !repo)) {
+                for cand in &universe.candidates {
+                    if cand.name.to_lowercase().contains(&query_lower)
+                        || cand.description.to_lowercase().contains(&query_lower)
+                    {
+                        println!(
+                            "{} {} — {}",
+                            cand.name,
+                            cand.version,
+                            cand.description
+                        );
+                        found = true;
+                    }
+                }
+            }
+
+            if !found {
+                println!("No packages found matching '{}'", query);
             }
         }
     }
