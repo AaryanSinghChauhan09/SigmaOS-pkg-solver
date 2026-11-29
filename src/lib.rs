@@ -1040,4 +1040,128 @@ mod tests {
         let sol = solver.solve(&["a".into()]).unwrap();
         assert_eq!(sol.install.len(), 1);
     }
+
+    #[test]
+    fn circular_dependency_installs_both() {
+        // Note: solver doesn't detect cycles, installs both packages
+        // a depends on b, b depends on a -> both get installed
+        let u = Universe::new(
+            vec![
+                pkg("a", "1.0", &["b"], &[], &[]),
+                pkg("b", "1.0", &["a"], &[], &[]),
+            ],
+            vec![],
+        );
+        let sol = Solver::new(u).solve(&["a".into()]).unwrap();
+        assert_eq!(sol.install.len(), 2);
+    }
+
+    #[test]
+    fn multiple_roots_share_dependencies() {
+        // app1 and app2 both depend on lib; lib should only appear once
+        let u = Universe::new(
+            vec![
+                pkg("app1", "1.0", &["lib"], &[], &[]),
+                pkg("app2", "1.0", &["lib"], &[], &[]),
+                pkg("lib", "1.0", &[], &[], &[]),
+            ],
+            vec![],
+        );
+        let sol = Solver::new(u)
+            .solve(&["app1".into(), "app2".into()])
+            .unwrap();
+        let lib_count = sol.install.iter().filter(|e| e.name == "lib").count();
+        assert_eq!(lib_count, 1);
+    }
+
+    #[test]
+    fn held_package_not_upgraded() {
+        // lib-2.0 is installed and held; app requires lib>=1.0
+        // Should keep lib-2.0 even if lib-3.0 is available
+        let u = Universe::new(
+            vec![
+                pkg("app", "1.0", &["lib>=1.0"], &[], &[]),
+                pkg("lib", "3.0", &[], &[], &[]),
+                pkg("lib", "2.0", &[], &[], &[]),
+            ],
+            vec![installed("lib", "2.0")],
+        );
+        let mut solver = Solver::new(u);
+        solver.held = ["lib".to_string()].into_iter().collect();
+        let sol = solver.solve(&["app".into()]).unwrap();
+        // Should not upgrade lib
+        assert!(!names(&sol).contains(&"lib-3.0".to_string()));
+    }
+
+    #[test]
+    fn version_constraint_equality() {
+        // Test exact version constraint
+        let u = Universe::new(
+            vec![
+                pkg("app", "1.0", &["lib=2.0"], &[], &[]),
+                pkg("lib", "2.0", &[], &[], &[]),
+                pkg("lib", "2.1", &[], &[], &[]),
+                pkg("lib", "3.0", &[], &[], &[]),
+            ],
+            vec![],
+        );
+        let sol = Solver::new(u).solve(&["app".into()]).unwrap();
+        assert!(names(&sol).contains(&"lib-2.0".to_string()));
+    }
+
+    #[test]
+    fn provides_with_version() {
+        // virtual package with version constraint
+        let u = Universe::new(
+            vec![
+                pkg("app", "1.0", &["virtual-lib>=2.0"], &[], &[]),
+                pkg("real-lib", "2.5", &[], &["virtual-lib"], &[]),
+                pkg("real-lib-old", "1.0", &[], &["virtual-lib"], &[]),
+            ],
+            vec![],
+        );
+        let sol = Solver::new(u).solve(&["app".into()]).unwrap();
+        assert!(names(&sol).contains(&"real-lib-2.5".to_string()));
+    }
+
+    #[test]
+    fn empty_roots_returns_empty_solution() {
+        let u = Universe::new(vec![pkg("a", "1.0", &[], &[], &[])], vec![]);
+        let sol = Solver::new(u).solve(&[]).unwrap();
+        assert!(sol.install.is_empty());
+    }
+
+    #[test]
+    fn already_installed_satisfies() {
+        // lib is already installed; app depends on lib
+        // Should not reinstall lib
+        let u = Universe::new(
+            vec![
+                pkg("app", "1.0", &["lib"], &[], &[]),
+                pkg("lib", "1.0", &[], &[], &[]),
+            ],
+            vec![installed("lib", "1.0")],
+        );
+        let sol = Solver::new(u).solve(&["app".into()]).unwrap();
+        // lib should not be in install list (already installed)
+        assert!(!names(&sol).contains(&"lib-1.0".to_string()));
+    }
+
+    #[test]
+    fn conflict_detection() {
+        // a conflicts with b; can't install both
+        let u = Universe::new(
+            vec![
+                pkg("a", "1.0", &[], &[], &["b"]),
+                pkg("b", "1.0", &[], &[], &["a"]),
+                pkg("app", "1.0", &["a", "b"], &[], &[]),
+            ],
+            vec![],
+        );
+        let e = Solver::new(u).solve(&["app".into()]).unwrap_err();
+        assert!(matches!(
+            e,
+            SolveError::Unsatisfiable { .. } | SolveError::Conflict { .. }
+        ));
+    }
 }
