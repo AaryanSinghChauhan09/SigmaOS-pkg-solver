@@ -999,4 +999,45 @@ mod tests {
         let sol2 = Solver::new(u2).solve(&["b".into()]).unwrap();
         assert_eq!(sol2.upgrade.len(), 1);
     }
+
+    #[test]
+    fn solution_selected_counts_all_categories() {
+        let u = Universe::new(
+            vec![
+                pkg("a", "1.0", &[], &[], &[]),
+                pkg("b", "1.0", &[], &[], &[]),
+                pkg("c", "1.0", &[], &[], &[]),
+            ],
+            vec![],
+        );
+        let sol = Solver::new(u).solve(&["a".into(), "b".into()]).unwrap();
+        assert_eq!(sol.selected(), 2);
+        assert_eq!(sol.install.len(), 2);
+        assert_eq!(sol.upgrade.len(), 0);
+        assert_eq!(sol.keep.len(), 0);
+    }
+
+    #[test]
+    fn candidates_for_lists_providers() {
+        let u = Universe::new(
+            vec![
+                pkg("real-a", "1.0", &[], &["virtual-x"], &[]),
+                pkg("real-b", "2.0", &[], &[], &[]),
+            ],
+            vec![],
+        );
+        let solver = Solver::new(u);
+        let cands = solver.candidates_for("virtual-x");
+        assert_eq!(cands.len(), 1);
+        assert_eq!(cands[0].0, "real-a");
+        assert_eq!(cands[0].1, "1.0");
+    }
+
+    #[test]
+    fn with_budget_sets_node_limit() {
+        let u = Universe::new(vec![pkg("a", "1.0", &[], &[], &[])], vec![]);
+        let solver = Solver::with_budget(u, 10);
+        let sol = solver.solve(&["a".into()]).unwrap();
+        assert_eq!(sol.install.len(), 1);
+    }
 }
