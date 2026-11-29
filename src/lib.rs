@@ -733,6 +733,7 @@ mod tests {
             depends: depends.iter().map(|s| s.to_string()).collect(),
             provides: provides.iter().map(|s| s.to_string()).collect(),
             conflicts: conflicts.iter().map(|s| s.to_string()).collect(),
+            files: vec![],
             installed: false,
         }
     }

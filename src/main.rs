@@ -464,9 +464,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 universe.installed.iter().collect()
             };
 
-            if package.is_some() && packages_to_check.is_empty() {
-                eprintln!("error: package '{}' is not installed", package.unwrap());
-                std::process::exit(1);
+            if let Some(ref pkg_name) = package {
+                if packages_to_check.is_empty() {
+                    eprintln!("error: package '{}' is not installed", pkg_name);
+                    std::process::exit(1);
+                }
             }
 
             // Check dependencies
@@ -492,10 +494,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
 
-            // Check for file conflicts (placeholder - Package struct doesn't track files)
+            // Check that files owned by packages exist on disk (like `pacman -Qk`).
+            // Packages without file data are skipped.
             if files {
-                // File conflict checking requires file ownership data which isn't in the current model
-                // This would need Package.files field to be implemented
+                for pkg in &packages_to_check {
+                    if pkg.files.is_empty() {
+                        continue;
+                    }
+                    for f in &pkg.files {
+                        let path = std::path::Path::new(f);
+                        // symlink_metadata does not follow links, so a dangling
+                        // symlink owned by the package still counts as present.
+                        match std::fs::symlink_metadata(path) {
+                            Ok(_) => {}
+                            Err(_) => issues.push(format!("{}: missing file {}", pkg.name, f)),
+                        }
+                    }
+                }
             }
 
             if issues.is_empty() {
