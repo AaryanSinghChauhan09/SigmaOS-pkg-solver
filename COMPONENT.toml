@@ -1,10 +1,28 @@
+# ---
+# schema: .sigmaos-component JSON schema
+# ---
+
 [component]
-name = "pkg-solver"
+name = "sigmaos-pkg-solver"
+kind = "package_manager"
+version = "0.1.0"
+format = "source"
 id = "sigmaos-pkg-solver"
-kind = "component"
 license = "GPL-3.0-or-later"
 
 [component.metadata]
 category = "sigmaos"
 branch = "main"
 docs = "github-wiki"
+description = "Backtracking dependency solver for SigmaOS with version selection, virtual provides, and conflict resolution"
+
+[contract]
+provides = ["dependency_solver", "package_resolver"]
+depends_on = ["sigmaos-pkg-core"]
+
+[maturity]
+status = "Stable"
+test_evidence = "16 unit tests covering chains, diamonds, backtracking, provides, conflicts"
+next_milestone = "Integration with package manager wrappers"
+
+# ---
