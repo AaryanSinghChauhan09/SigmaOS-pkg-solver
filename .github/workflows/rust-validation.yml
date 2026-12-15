@@ -67,6 +67,8 @@ jobs:
       - name: Run clippy
         working-directory: ${{ github.workspace }}/${{ github.event.repository.name }}
         run: cargo clippy --all-targets -- -D warnings
+      - name: Use GNU coreutils for differential tests
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends --allow-remove-essential coreutils-from-gnu
       - name: Run crate tests
         working-directory: ${{ github.workspace }}/${{ github.event.repository.name }}
         run: cargo test --all-targets
