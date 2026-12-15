@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out component
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -67,8 +67,6 @@ jobs:
       - name: Run clippy
         working-directory: ${{ github.workspace }}/${{ github.event.repository.name }}
         run: cargo clippy --all-targets -- -D warnings
-      - name: Use GNU coreutils for differential tests
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends --allow-remove-essential coreutils-from-gnu
       - name: Run crate tests
         working-directory: ${{ github.workspace }}/${{ github.event.repository.name }}
         run: cargo test --all-targets
