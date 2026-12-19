@@ -1,6 +1,6 @@
 ---
 name: sigmaos-pkg-solver-maintenance
-description: Maintain SigmaOS-pkg-solver (sigmaos): Maintain SigmaOS-pkg-solver implementation, tests, security, and SigmaOS fleet parity.
+description: "Maintain SigmaOS-pkg-solver (sigmaos): Maintain SigmaOS-pkg-solver implementation, tests, security, and SigmaOS fleet parity."
 ---
 
 # SigmaOS-pkg-solver Maintenance & Parity Skill
