@@ -4,7 +4,7 @@ Backtracking dependency solver for SigmaOS with version selection, virtual provi
 
 ## Overview
 
-`SigmaOS-pkg-solver` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-pkg-solver` — Backtracking dependency solver for SigmaOS with version selection, virtual provides, and conflict resolution. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 
