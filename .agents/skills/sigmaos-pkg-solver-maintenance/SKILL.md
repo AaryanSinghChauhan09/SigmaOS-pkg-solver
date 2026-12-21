@@ -19,18 +19,18 @@ Use this skill whenever modifying `SigmaOS-pkg-solver` code, tests, manifests, o
 | **Category** | Package Management |
 | **Language** | unknown |
 | **License** | GPL-3.0-or-later |
-| **Tier** | Not recorded |
+| **Tier** | Not declared in COMPONENT.toml |
 | **Provides** | "dependency_solver", "package_resolver" |
 | **Depends on** | "sigmaos-pkg-core" |
 
 ## 2. Current Status
 
-- **Working State:** Not recorded
-- **Maturity:** Not recorded
-- **Test Evidence:** Not recorded
-- **Next Milestone:** Not recorded
-- **CI Workflows:** Not recorded
-- **Git State:** Not recorded
+- **Working State:** Implemented — see STATUS.md
+- **Maturity:** Stable
+- **Test Evidence:** 16 unit tests covering chains, diamonds, backtracking, provides, conflicts
+- **Next Milestone:** Integration with package manager wrappers
+- **CI Workflows:** rust-validation.yml
+- **Git State:** `main` @ d2d310c; uncommitted changes present
 
 ## 3. Rules & Guidelines
 
