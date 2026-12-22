@@ -6,7 +6,7 @@
 - **Implementation:** Rust crate — 2 source file(s), ~1696 non-empty LOC
 - **Tests:** none detected
 - **Provides:** `dependency_solver`, `package_resolver`
-- **Depends on:** `sigmaos-pkg-core`
+- **Depends on:** `SigmaOS-pkg-core`
 
 ## Next milestone
 
@@ -60,3 +60,4 @@ rather than hand-editing._
 ## Depends on
 
 - [SigmaOS-pkg-core](https://github.com/AaryanSinghChauhan09/SigmaOS-pkg-core) — declared dependency
+
