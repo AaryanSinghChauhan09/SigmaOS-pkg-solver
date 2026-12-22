@@ -18,8 +18,7 @@ description = "Backtracking dependency solver for SigmaOS with version selection
 
 [contract]
 provides = ["dependency_solver", "package_resolver"]
-depends_on = ["sigmaos-pkg-core"]
-
+depends_on = ["SigmaOS-pkg-core"]
 [maturity]
 status = "Stable"
 test_evidence = "16 unit tests covering chains, diamonds, backtracking, provides, conflicts"
