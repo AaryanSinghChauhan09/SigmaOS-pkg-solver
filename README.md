@@ -1,6 +1,6 @@
 # SigmaOS-pkg-solver
 
-- **Description:** SigmaOS component: SigmaOS-pkg-solver
+- **Description:** Backtracking dependency solver for SigmaOS with version selection, virtual provides, and conflict resolution
 - **Kind:** package_manager
 - **Language:** Rust · **Maturity:** Stable
 - **Implementation:** Rust crate — 2 source file(s), ~1696 non-empty LOC
