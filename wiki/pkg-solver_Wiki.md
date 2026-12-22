@@ -6,7 +6,7 @@ Backtracking dependency solver for SigmaOS with version selection, virtual provi
 
 SigmaOS-pkg-solver is a SigmaOS component. **Kind:** package_manager · **Category:** sigmaos
 
-**Provides:** `dependency_solver` `package_resolver`
+**Provides:** `dependency_solver`, `package_resolver`
 
 **Depends on:** `sigmaos-pkg-core`
 
