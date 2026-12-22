@@ -20,7 +20,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Unpushed commits:** 0
 - **Registry:** declared in COMPONENTS.toml
 - **Interconnect:** `tools-sigmaos.sh` present
-- **Provides:** dependency_solver, package_resolver
+- **Provides:** `dependency_solver`, `package_resolver`
 - **Depends on:** sigmaos-pkg-core
 
 ## What's next
