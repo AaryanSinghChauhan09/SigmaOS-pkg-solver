@@ -3,7 +3,7 @@ name = "sigmaos-pkg-solver"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS dependency solver (backtracking/CDCL-lite over pkg-core records)"
+description = "Backtracking dependency solver for SigmaOS with version selection, virtual provides, and conflict resolution"
 
 [dependencies]
 sigmaos-pkg-core = { git = "https://github.com/AaryanSinghChauhan09/SigmaOS-pkg-core.git", rev = "8c68bc14ea454e7f1277bc36b9eedc7965d63a02" }
