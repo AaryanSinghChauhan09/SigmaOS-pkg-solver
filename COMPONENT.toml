@@ -10,6 +10,8 @@ format = "source"
 id = "sigmaos-pkg-solver"
 license = "GPL-3.0-or-later"
 
+description = "Backtracking dependency solver for SigmaOS with version selection, virtual provides, and conflict resolution"
+
 [component.metadata]
 category = "sigmaos"
 branch = "main"
