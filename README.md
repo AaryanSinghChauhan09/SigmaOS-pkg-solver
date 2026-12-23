@@ -4,7 +4,7 @@
 - **Kind:** package_manager
 - **Language:** Rust · **Maturity:** Stable
 - **Implementation:** Rust crate — 2 source file(s), ~1696 non-empty LOC
-- **Tests:** none detected
+- **Tests:** inline/unit tests detected
 - **Provides:** `dependency_solver`, `package_resolver`
 - **Depends on:** `SigmaOS-pkg-core`
 
