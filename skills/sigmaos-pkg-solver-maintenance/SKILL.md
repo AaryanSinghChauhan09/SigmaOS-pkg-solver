@@ -21,7 +21,7 @@ Use this skill whenever modifying `SigmaOS-pkg-solver` code, tests, manifests, o
 | **License** | GPL-3.0-or-later |
 | **Tier** | Not declared in COMPONENT.toml |
 | **Provides** | "dependency_solver", "package_resolver" |
-| **Depends on** | "sigmaos-pkg-core" |
+| **Depends on** | "SigmaOS-pkg-core" |
 
 ## 2. Current Status
 
